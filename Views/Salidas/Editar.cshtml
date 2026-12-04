@@ -1,0 +1,33 @@
+@model DocumentoSalida
+@{ ViewData["Title"] = "Editar documento remitido"; }
+
+<h1>@Model.CodigoCompleto((string?)ViewBag.Sigla)</h1>
+<p class="ayuda">El tipo y el número no se pueden cambiar, para no romper la numeración.</p>
+
+<form method="post">
+    @if (Model.TipoDocumento?.FirmaGerencia == true)
+    {
+        <div class="tarjeta tarjeta-info">
+            <h2 class="mb-3">Control de Gerencia</h2>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label" asp-for="FechaRecepcionGerencia">¿Cuándo lo recibió Gerencia?</label>
+                    <input class="form-control" asp-for="FechaRecepcionGerencia" type="date" />
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label" asp-for="NumeracionGerencia">Número que le puso Gerencia</label>
+                    <input class="form-control" asp-for="NumeracionGerencia" placeholder="Ej: OFICIO N° 11-2026-GRL-GGR-GREL-G 08/01/2026" />
+                </div>
+            </div>
+        </div>
+    }
+    <div class="tarjeta">
+        <partial name="_Campos" model="Model" />
+        <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-primary btn-lg"><icono n="save" /> Guardar cambios</button>
+            <a class="btn btn-link btn-lg" asp-action="Index">Cancelar</a>
+        </div>
+    </div>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

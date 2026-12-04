@@ -1,0 +1,98 @@
+@model List<DocumentoEntrada>
+@{
+    ViewData["Title"] = "Pendientes";
+    var enFisico = (List<DocumentoEntrada>)ViewBag.EnFisico;
+    var q = Context.Request.Query;
+}
+
+<h1>@(User.IsInRole("Especialista") ? "Mis documentos pendientes" : "Documentos pendientes")</h1>
+
+@{ var porRecibir = (List<DocumentoEntrada>)ViewBag.PorRecibir; }
+@if (porRecibir.Count > 0 && !User.IsInRole("Especialista"))
+{
+    <div class="tarjeta tarjeta-aviso">
+        <h2><icono n="mail" /> Le enviaron @porRecibir.Count documento(s) desde otras áreas</h2>
+        <ul class="mb-0">
+            @foreach (var d in porRecibir)
+            {
+                <li><a asp-action="Detalle" asp-route-id="@d.Id"><b>De @d.AreaRegistro?.Sigla:</b> @d.Asunto</a></li>
+            }
+        </ul>
+    </div>
+}
+<p class="ayuda">Documentos que todavía no tienen respuesta, del más antiguo al más reciente.
+    <span class="dias-medio">Naranja</span>: más de 3 días. <span class="dias-alerta">Rojo</span>: más de 7 días.</p>
+
+@if (!User.IsInRole("Especialista"))
+{
+    <form method="get" class="tarjeta">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Especialista</label>
+                <select class="form-select" name="especialistaId" asp-items="ViewBag.Especialistas" onchange="this.form.submit()">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Estado</label>
+                <select class="form-select" name="estado" onchange="this.form.submit()">
+                    <option value="">Todos los pendientes</option>
+                    @foreach (var e in new[] { EstadoTramite.Registrado, EstadoTramite.Asignado, EstadoTramite.Observado })
+                    {
+                        <option value="@e" selected="@(q["estado"] == e.ToString())">@e.Nombre()</option>
+                    }
+                </select>
+            </div>
+        </div>
+    </form>
+}
+
+<div class="table-responsive tabla-caja">
+    <table class="table table-bordered">
+        <thead>
+            <tr><th>N°</th><th>Ingresó</th><th>Remitente</th><th>Asunto</th><th>Especialista</th><th>Días desde que ingresó</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var d in Model)
+            {
+                var dias = d.DiasEsperando;
+                <tr class="fila-click" onclick="location.href='@Url.Action("Detalle", new { id = d.Id })'">
+                    <td><b>@d.Numero</b><div class="ayuda">@d.TipoRegistro.Nombre()</div></td>
+                    <td>@d.FechaIngreso.ToString("dd/MM/yyyy")</td>
+                    <td>@d.Remitente</td>
+                    <td class="asunto">@d.Asunto</td>
+                    <td>@(d.Especialista?.NombreCorto ?? "—")</td>
+                    <td class="@(dias > 7 ? "dias-alerta" : dias > 3 ? "dias-medio" : "")">@dias</td>
+                    <td><span class="estado @Textos.ColorEstado(d.Estado)">@d.Estado.Nombre()</span></td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="7" class="vacio">No hay documentos pendientes. Todo al día.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (enFisico.Count > 0 && !User.IsInRole("Especialista"))
+{
+    <h2 class="mt-4 mb-2"><icono n="package" /> Enviados en físico a otras áreas</h2>
+    <p class="ayuda">Estas áreas todavía no usan el sistema. Cuando el documento regrese, ábralo y pulse "Recibir de vuelta".</p>
+    <div class="table-responsive tabla-caja">
+        <table class="table table-bordered">
+            <thead><tr><th>N°</th><th>Área</th><th>Remitente</th><th>Asunto</th><th>Ingresó</th></tr></thead>
+            <tbody>
+                @foreach (var d in enFisico)
+                {
+                    <tr class="fila-click" onclick="location.href='@Url.Action("Detalle", new { id = d.Id })'">
+                        <td><b>@d.Numero</b></td>
+                        <td><span class="estado estado-derivado">@d.AreaActual?.Sigla</span></td>
+                        <td>@d.Remitente</td>
+                        <td class="asunto">@d.Asunto</td>
+                        <td>@d.FechaIngreso.ToString("dd/MM/yyyy")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

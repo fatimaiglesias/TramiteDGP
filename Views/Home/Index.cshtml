@@ -1,0 +1,81 @@
+﻿@{
+    ViewData["Title"] = "Inicio";
+    var hoy = DateTime.Today.ToString("dddd d 'de' MMMM 'de' yyyy");
+    hoy = char.ToUpper(hoy[0]) + hoy[1..];
+}
+
+<section class="franja">
+    <div class="franja-cabeza">
+        <h1>Buen día, @User.Identity!.Name</h1>
+        <p>@hoy</p>
+    </div>
+    <div class="contadores">
+        @if (!User.IsInRole("Especialista"))
+        {
+            <a class="contador" asp-controller="Entradas" asp-action="Pendientes" asp-route-estado="Registrado">
+                <icono n="inbox" />
+                <span class="cifra">@ViewBag.SinAsignar</span>
+                <span class="etiqueta">Sin asignar</span>
+            </a>
+        }
+        <a class="contador" asp-controller="Entradas" asp-action="Pendientes" asp-route-estado="Asignado">
+            <icono n="user-check" />
+            <span class="cifra">@ViewBag.EnAtencion</span>
+            <span class="etiqueta">Con especialista</span>
+        </a>
+        <a class="contador" asp-controller="Entradas" asp-action="Pendientes" asp-route-estado="Observado">
+            <icono n="alert" />
+            <span class="cifra">@ViewBag.Observados</span>
+            <span class="etiqueta">Observados</span>
+        </a>
+        <a class="contador c-alerta" asp-controller="Entradas" asp-action="Pendientes">
+            <icono n="clock" />
+            <span class="cifra">@ViewBag.Atrasados</span>
+            <span class="etiqueta">Más de 7 días sin respuesta</span>
+        </a>
+        <a class="contador" asp-controller="Entradas" asp-action="Index" asp-route-estado="Atendido">
+            <icono n="check-circle" />
+            <span class="cifra">@ViewBag.AtendidosMes</span>
+            <span class="etiqueta">Atendidos este mes</span>
+        </a>
+        @if (!User.IsInRole("Especialista"))
+        {
+            <a class="contador" asp-controller="Entradas" asp-action="Pendientes">
+                <icono n="package" />
+                <span class="cifra">@ViewBag.EnFisico</span>
+                <span class="etiqueta">Enviados en físico a otras áreas</span>
+            </a>
+        }
+    </div>
+</section>
+
+<h2 class="titulo-seccion">¿Qué desea hacer?</h2>
+<div class="botones-inicio">
+    @if (User.PuedeGestionar())
+    {
+        <a class="boton-grande" asp-controller="Entradas" asp-action="Crear">
+            <icono n="inbox" />
+            Registrar documento recibido
+            <small>Llegó un oficio, solicitud o expediente</small>
+            <span class="ir">Registrar <icono n="arrow-right" /></span>
+        </a>
+        <a class="boton-grande" asp-controller="Salidas" asp-action="Crear">
+            <icono n="hash" />
+            Registrar documento remitido
+            <small>Para un oficio, memorando, informe…</small>
+            <span class="ir">Registrar <icono n="arrow-right" /></span>
+        </a>
+    }
+    <a class="boton-grande" asp-controller="Entradas" asp-action="Pendientes">
+        <icono n="clock" />
+        @(User.IsInRole("Especialista") ? "Mis pendientes" : "Pendientes")
+        <small>Documentos que aún no tienen respuesta</small>
+        <span class="ir">Ver pendientes <icono n="arrow-right" /></span>
+    </a>
+    <a class="boton-grande" asp-controller="Entradas" asp-action="Index">
+        <icono n="search" />
+        Buscar documento
+        <small>Por remitente, asunto o N° de expediente</small>
+        <span class="ir">Buscar <icono n="arrow-right" /></span>
+    </a>
+</div>

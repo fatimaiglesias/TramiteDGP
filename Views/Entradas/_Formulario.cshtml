@@ -1,0 +1,68 @@
+@model DocumentoEntrada
+@{
+    var tipo = Model.TipoRegistro;
+    bool Ver(params TipoRegistro[] tipos) => tipos.Contains(tipo);
+}
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<input type="hidden" asp-for="TipoRegistro" />
+
+<div class="row g-3">
+    <div class="col-md-3">
+        <label class="form-label" asp-for="FechaIngreso">Fecha de ingreso</label>
+        <input class="form-control" asp-for="FechaIngreso" type="date" />
+    </div>
+
+    @if (Ver(TipoRegistro.Externo))
+    {
+        <div class="col-md-3">
+            <label class="form-label" asp-for="NumExpediente">N° de expediente</label>
+            <input class="form-control" asp-for="NumExpediente" placeholder="Ej: EXP. N° 79693" />
+        </div>
+    }
+    @if (Ver(TipoRegistro.Externo, TipoRegistro.Interno))
+    {
+        <div class="col-md-3">
+            <label class="form-label" asp-for="NumRegistroOtraOficina">N° de registro</label>
+            <input class="form-control" asp-for="NumRegistroOtraOficina" placeholder="Ej: REG. N° 5219" />
+        </div>
+    }
+    @if (Ver(TipoRegistro.Resolucion))
+    {
+        <div class="col-md-3">
+            <label class="form-label" asp-for="Concepto">Concepto</label>
+            <input class="form-control" asp-for="Concepto" list="conceptos" placeholder="Ej: AUTORIZAR" />
+            <datalist id="conceptos">
+                <option>APROBAR</option><option>AUTORIZAR</option><option>CONFORMAR</option><option>DESIGNAR</option>
+                <option>ENCARGAR</option><option>FELICITAR Y RECONOCER</option><option>REUBICAR</option><option>CERRAR TEMPORALMENTE</option>
+            </datalist>
+        </div>
+    }
+    <div class="col-md-3">
+        <label class="form-label" asp-for="Folios">Folios <span class="ayuda">(opcional)</span></label>
+        <input class="form-control" asp-for="Folios" type="number" min="0" />
+    </div>
+
+    @if (!Ver(TipoRegistro.Resolucion))
+    {
+        <div class="col-md-12">
+            <label class="form-label" asp-for="Documento">Documento recibido</label>
+            <input class="form-control" asp-for="Documento" list="tiposdoc" placeholder="Ej: OFICIO N° 1648-2025-GRL-GGR-GREL-UGEL MAYNAS-AGP" />
+            <datalist id="tiposdoc">
+                <option>SOLICITUD</option><option>OFICIO N° </option><option>OFICIO MÚLTIPLE N° </option>
+                <option>MEMORANDO N° </option><option>INFORME N° </option><option>CARTA N° </option>
+            </datalist>
+        </div>
+    }
+
+    <div class="col-md-12">
+        <label class="form-label" asp-for="Remitente">@(Ver(TipoRegistro.Resolucion) ? "Solicitado por" : "Remitente (quién lo envía)")</label>
+        <input class="form-control" asp-for="Remitente" placeholder="Nombre de la persona o institución" />
+        <span asp-validation-for="Remitente" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-12">
+        <label class="form-label" asp-for="Asunto">Asunto</label>
+        <textarea class="form-control" asp-for="Asunto" rows="3" placeholder="¿De qué trata el documento?"></textarea>
+        <span asp-validation-for="Asunto" class="text-danger"></span>
+    </div>
+</div>

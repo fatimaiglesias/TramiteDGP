@@ -1,0 +1,141 @@
+@model List<DocumentoSalida>
+@{
+    ViewData["Title"] = "Documentos remitidos";
+    var q = Context.Request.Query;
+    var sigla = (string?)ViewBag.Sigla;
+    int pagina = ViewBag.Pagina, paginas = ViewBag.Paginas, anio = ViewBag.Anio, total = ViewBag.Total;
+    var tipos = (List<TipoDocumento>)ViewBag.Tipos;
+    var tipoSel = q["tipoDocumentoId"].ToString();
+    var hayFiltros = tipoSel != "" || q["buscar"].ToString() != "" || q["especialistaId"].ToString() != "";
+    string Ruta(int p) => Url.Action("Index", new { tipoDocumentoId = tipoSel, buscar = q["buscar"].ToString(), especialistaId = q["especialistaId"].ToString(), anio, pagina = p })!;
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="mb-0">Documentos remitidos <small class="ayuda">@anio</small></h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-success" href="@Url.Action("Salidas", "Exportar")@Context.Request.QueryString"><icono n="download" /> Descargar Excel</a>
+        @if (User.PuedeGestionar())
+        {
+            <a class="btn btn-primary" asp-action="Crear" asp-route-tipoDocumentoId="@tipoSel"><icono n="hash" /> Registrar documento remitido</a>
+        }
+    </div>
+</div>
+
+<form method="get" class="tarjeta filtros">
+    <div class="row g-3 align-items-end">
+        <div class="col-lg-4 col-md-6">
+            <label class="form-label" for="tipoDocumentoId">Tipo de documento</label>
+            <select class="form-select" id="tipoDocumentoId" name="tipoDocumentoId" onchange="this.form.submit()">
+                <option value="">Todos los tipos</option>
+                <optgroup label="Firma de la Dirección (DGP)">
+                    @foreach (var t in tipos.Where(t => !t.FirmaGerencia))
+                    {
+                        <option value="@t.Id" selected="@(tipoSel == t.Id.ToString())">@t.Nombre</option>
+                    }
+                </optgroup>
+                <optgroup label="Para la firma de la Gerencia">
+                    @foreach (var t in tipos.Where(t => t.FirmaGerencia))
+                    {
+                        <option value="@t.Id" selected="@(tipoSel == t.Id.ToString())">@t.Nombre</option>
+                    }
+                </optgroup>
+            </select>
+        </div>
+        @if (!User.IsInRole("Especialista"))
+        {
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label" for="especialistaId">Especialista</label>
+                <select class="form-select" id="especialistaId" name="especialistaId" asp-items="ViewBag.Especialistas" onchange="this.form.submit()">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+        }
+        <div class="col-lg-2 col-md-4">
+            <label class="form-label" for="anio">Año</label>
+            <input class="form-control" type="number" id="anio" name="anio" value="@anio" min="2000" max="2100" />
+        </div>
+        <div class="col-lg-3 col-md-8">
+            <label class="form-label" for="buscar">Buscar</label>
+            <input class="form-control" id="buscar" name="buscar" value="@q["buscar"]" placeholder="N°, asunto o destinatario" />
+        </div>
+        <div class="col-12 d-flex gap-2 align-items-center">
+            <button class="btn btn-primary"><icono n="search" /> Buscar</button>
+            @if (hayFiltros)
+            {
+                <a class="btn btn-link" asp-action="Index" asp-route-anio="@anio">Quitar filtros</a>
+            }
+            <span class="ayuda ms-auto">@total documento(s) · haga clic en una fila para ver su historial</span>
+        </div>
+    </div>
+</form>
+
+<div class="table-responsive tabla-caja">
+    <table class="table table-hover mb-0 tabla-emitidos">
+        <thead>
+            <tr>
+                <th style="width:22%">Número</th>
+                <th>Fecha</th>
+                <th>Destinatario</th>
+                <th>Asunto</th>
+                <th>Especialista</th>
+                <th>Situación</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model)
+            {
+                var gerencia = s.TipoDocumento?.FirmaGerencia == true;
+                <tr class="fila-click" onclick="location.href='@Url.Action("Detalle", new { id = s.Id })'">
+                    <td>
+                        <b>@(gerencia ? $"Control N° {s.Numero}" : s.CodigoCompleto(sigla))</b>
+                        <div class="ayuda">@s.TipoDocumento?.Nombre</div>
+                    </td>
+                    <td class="text-nowrap">@s.Fecha.ToString("dd/MM/yyyy")</td>
+                    <td>@s.Destinatario</td>
+                    <td class="asunto">@s.Asunto</td>
+                    <td>@(s.Especialista?.NombreCorto ?? "—")</td>
+                    <td>
+                        @if (gerencia)
+                        {
+                            if (!string.IsNullOrWhiteSpace(s.NumeracionGerencia))
+                            {
+                                <span class="estado estado-atendido">Numerado</span>
+                                <div class="ayuda mt-1">@s.NumeracionGerencia</div>
+                            }
+                            else if (s.FechaRecepcionGerencia.HasValue)
+                            {
+                                <span class="estado estado-asignado">En Gerencia</span>
+                                <div class="ayuda mt-1">desde @s.FechaRecepcionGerencia.Value.ToString("dd/MM/yyyy")</div>
+                            }
+                            else
+                            {
+                                <span class="estado estado-observado">Falta entregar</span>
+                            }
+                        }
+                        @if (s.DocumentoEntrada != null)
+                        {
+                            <div class="ayuda mt-1">Responde a recibido N° @s.DocumentoEntrada.Numero</div>
+                        }
+                        else if (!gerencia)
+                        {
+                            <span class="ayuda">—</span>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="vacio">@(hayFiltros ? "No hay documentos con esos filtros." : "Todavía no hay documentos remitidos este año.")</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (paginas > 1)
+{
+    <nav class="paginacion">
+        @if (pagina > 1) { <a class="btn btn-outline-primary" href="@Ruta(pagina - 1)"><icono n="arrow-left" /> Anterior</a> }
+        <span>Página @pagina de @paginas</span>
+        @if (pagina < paginas) { <a class="btn btn-outline-primary" href="@Ruta(pagina + 1)">Siguiente <icono n="arrow-right" /></a> }
+    </nav>
+}

@@ -1,0 +1,76 @@
+﻿@using TramiteDGP.Services
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
+    var act = ViewContext.RouteData.Values["action"]?.ToString();
+    string Activo(string c, string? a = null) => ctrl == c && (a == null || act == a) ? "active" : "";
+    var autenticado = User.Identity?.IsAuthenticated == true;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Trámite Documentario DGP</title>
+    <link rel="icon" type="image/jpeg" href="~/img/logo-grel.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(autenticado ? "" : "pagina-login")">
+    @if (autenticado)
+    {
+        <header class="cabecera">
+            <div class="container-xl cabecera-fila">
+                <a class="marca" asp-controller="Home" asp-action="Index">
+                    <img src="~/img/logo-grel.jpg" alt="Gerencia Regional de Educación de Loreto" />
+                    <span class="marca-texto">
+                        <span class="marca-titulo">Trámite Documentario</span>
+                        <span class="marca-sub">Gerencia Regional de Educación · @User.AreaSigla()</span>
+                    </span>
+                </a>
+                <div class="usuario">
+                    <span class="usuario-nombre"><icono n="user" /> @User.Identity!.Name</span>
+                    <a class="btn-salir" asp-controller="Cuenta" asp-action="Salir"><icono n="logout" /> Salir</a>
+                </div>
+            </div>
+            <nav class="menu">
+                <div class="container-xl d-flex flex-wrap">
+                    <a class="@Activo("Home")" asp-controller="Home" asp-action="Index"><icono n="home" /> Inicio</a>
+                    <a class="@Activo("Entradas","Pendientes")" asp-controller="Entradas" asp-action="Pendientes"><icono n="clock" /> Pendientes</a>
+                    <a class="@(ctrl == "Entradas" && act != "Pendientes" ? "active" : "")" asp-controller="Entradas" asp-action="Index"><icono n="inbox" /> Documentos recibidos</a>
+                    <a class="@Activo("Salidas")" asp-controller="Salidas" asp-action="Index"><icono n="send" /> Documentos remitidos</a>
+                    @if (User.EsAdmin())
+                    {
+                        <a class="@Activo("Admin")" asp-controller="Admin" asp-action="Index"><icono n="settings" /> Administración</a>
+                    }
+                </div>
+            </nav>
+        </header>
+    }
+    <main class="@(autenticado ? "container-xl py-4 contenido" : "")">
+        @if (TempData["Exito"] is string ok)
+        {
+            <div class="aviso aviso-ok"><icono n="check-circle" /> <span>@ok</span></div>
+        }
+        @if (TempData["Error"] is string err)
+        {
+            <div class="aviso aviso-error"><icono n="alert" /> <span>@err</span></div>
+        }
+        @RenderBody()
+    </main>
+    @if (autenticado)
+    {
+        <footer class="pie">
+            <div class="container-xl d-flex justify-content-between flex-wrap gap-2">
+                <span>Gobierno Regional de Loreto · Gerencia Regional de Educación</span>
+                <span>Dirección de Gestión Pedagógica</span>
+            </div>
+        </footer>
+    }
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

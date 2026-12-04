@@ -1,0 +1,36 @@
+@model DocumentoSalida
+<div class="row g-3">
+    <div class="col-md-3">
+        <label class="form-label" asp-for="Fecha">Fecha</label>
+        <input class="form-control" asp-for="Fecha" type="date" />
+    </div>
+    <div class="col-md-5">
+        <label class="form-label" asp-for="Destinatario">Destinatario (a quién va dirigido)</label>
+        <input class="form-control" asp-for="Destinatario" list="destinos" placeholder="Ej: UPER, OGAIE, DIRECTORES UGELES" />
+        <datalist id="destinos">
+            <option>GERENCIA</option><option>OGAIE</option><option>UPER</option><option>OAJ</option><option>DGI</option>
+            <option>RELACIONES PUBLICAS</option><option>DIRECTORES UGELES</option><option>JEFES AGP</option>
+            <option>ESPECIALISTAS DGP</option><option>ESPECIALISTAS Y ADMINISTRATIVOS-DGP</option>
+        </datalist>
+        <span asp-validation-for="Destinatario" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label" asp-for="EspecialistaId">Especialista que lo elabora</label>
+        <select class="form-select" asp-for="EspecialistaId" asp-items="ViewBag.Especialistas">
+            <option value="">— Elija —</option>
+        </select>
+    </div>
+    <div class="col-12">
+        <label class="form-label" asp-for="Asunto">Asunto</label>
+        <textarea class="form-control" asp-for="Asunto" rows="3"></textarea>
+        <span asp-validation-for="Asunto" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label" asp-for="Referencia">Referencia <span class="ayuda">(opcional)</span></label>
+        <input class="form-control" asp-for="Referencia" placeholder="Ej: REG. N° 2370" />
+    </div>
+    <div class="col-md-6">
+        <label class="form-label" asp-for="Observacion">Observación <span class="ayuda">(opcional)</span></label>
+        <input class="form-control" asp-for="Observacion" />
+    </div>
+</div>

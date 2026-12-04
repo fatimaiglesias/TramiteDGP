@@ -1,0 +1,86 @@
+@model DocumentoSalida
+@{
+    ViewData["Title"] = "Registrar documento remitido";
+    var tipos = (List<TipoDocumento>)ViewBag.Tipos;
+    var entrada = ViewBag.Entrada as DocumentoEntrada;
+}
+
+<h1>Registrar documento remitido</h1>
+<p class="ayuda" style="margin-top:-.6rem">Numeración de documentos remitidos</p>
+
+<form method="post">
+    <input type="hidden" asp-for="DocumentoEntradaId" />
+
+    @if (entrada != null)
+    {
+        <div class="tarjeta tarjeta-acento">
+            <h2>Respondiendo al documento recibido N° @entrada.Numero</h2>
+            <p class="mb-2"><b>@entrada.Remitente</b> — @entrada.Asunto</p>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="marcarAtendido" value="true" id="marcarAtendido" checked />
+                <input type="hidden" name="marcarAtendido" value="false" />
+                <label class="form-check-label" for="marcarAtendido">Marcar el documento recibido como <b>ATENDIDO</b></label>
+            </div>
+        </div>
+    }
+
+    <div class="tarjeta">
+        <p class="paso"><b>1</b> ¿Qué documento va a emitir?</p>
+        <span asp-validation-for="TipoDocumentoId" class="text-danger d-block mb-2"></span>
+        <p class="ayuda mb-1">Firma de la Dirección (DGP):</p>
+        <div class="selector-tipo mb-3">
+            @foreach (var t in tipos.Where(t => !t.FirmaGerencia))
+            {
+                <input type="radio" name="TipoDocumentoId" id="t@(t.Id)" value="@t.Id" checked="@(Model.TipoDocumentoId == t.Id)" />
+                <label for="t@(t.Id)">@t.Nombre</label>
+            }
+        </div>
+        <p class="ayuda mb-1">Para la firma de la Gerencia:</p>
+        <div class="selector-tipo">
+            @foreach (var t in tipos.Where(t => t.FirmaGerencia))
+            {
+                <input type="radio" name="TipoDocumentoId" id="t@(t.Id)" value="@t.Id" checked="@(Model.TipoDocumentoId == t.Id)" />
+                <label for="t@(t.Id)">@t.Nombre.Replace(" para firma de Gerencia", "")</label>
+            }
+        </div>
+
+        <div id="vista-numero" class="mt-4" style="display:none">
+            <p class="ayuda mb-1">Número que le corresponde:</p>
+            <div class="numero-asignado" id="texto-numero"></div>
+            <p class="alert alert-info mt-2 mb-0" id="aviso-gerencia" style="display:none">
+                Este es solo el <b>número de control</b> de la DGP. El número oficial lo pone la Gerencia:
+                cuando lo tenga, anótelo en <b>Documentos remitidos</b>, abriendo su ficha.
+            </p>
+        </div>
+    </div>
+
+    <div class="tarjeta">
+        <p class="paso"><b>2</b> Datos del documento</p>
+        <partial name="_Campos" model="Model" />
+        <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-primary btn-lg"><icono n="hash" /> Registrar y obtener número</button>
+            <a class="btn btn-link btn-lg" href="javascript:history.back()">Cancelar</a>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        async function verNumero() {
+            const sel = document.querySelector('input[name=TipoDocumentoId]:checked');
+            if (!sel) return;
+            const fecha = document.getElementById('Fecha').value;
+            const anio = fecha ? fecha.substring(0, 4) : '';
+            const r = await fetch('@Url.Action("SiguienteNumero")?tipoDocumentoId=' + sel.value + '&anio=' + anio);
+            const d = await r.json();
+            if (!d) return;
+            document.getElementById('texto-numero').textContent = d.texto;
+            document.getElementById('vista-numero').style.display = '';
+            document.getElementById('aviso-gerencia').style.display = d.gerencia ? '' : 'none';
+        }
+        document.querySelectorAll('input[name=TipoDocumentoId]').forEach(i => i.addEventListener('change', verNumero));
+        document.getElementById('Fecha').addEventListener('change', verNumero);
+        verNumero();
+    </script>
+}

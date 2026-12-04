@@ -1,0 +1,166 @@
+@{
+    ViewData["Title"] = "Administración";
+    var areas = (List<Area>)ViewBag.Areas;
+    var especialistas = (List<Especialista>)ViewBag.ListaEspecialistas;
+    var usuarios = (List<Usuario>)ViewBag.Usuarios;
+    var esAdmin = User.IsInRole("Administrador");
+}
+
+<h1>Administración</h1>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-areas"><icono n="building" /> Áreas</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-esp"><icono n="users" /> Especialistas</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-usu"><icono n="key" /> Usuarios</button></li>
+</ul>
+
+<div class="tab-content">
+    <!-- ÁREAS -->
+    <div class="tab-pane fade show active" id="tab-areas">
+        <div class="tarjeta">
+            <p class="mb-0"><b>¿Cómo funciona?</b> Un área <span class="estado estado-atendido">USA EL SISTEMA</span> recibe los documentos en su propia bandeja.
+                Un área <span class="estado estado-archivado">NO LO USA</span> recibe los documentos en papel, y la DGP controla cuándo regresan.
+                Puede activar un área en cualquier momento sin afectar a las demás.</p>
+        </div>
+        <div class="table-responsive tabla-caja">
+            <table class="table table-bordered">
+                <thead><tr><th>Sigla</th><th>Nombre</th><th>¿Usa el sistema?</th></tr></thead>
+                <tbody>
+                    @foreach (var a in areas)
+                    {
+                        <tr>
+                            <td><b>@a.Sigla</b></td>
+                            <td>@a.Nombre</td>
+                            <td>
+                                <form method="post" asp-action="CambiarArea" asp-route-id="@a.Id" class="d-flex align-items-center gap-2">
+                                    <span class="estado @(a.Activa ? "estado-atendido" : "estado-archivado")">@(a.Activa ? "SÍ, lo usa" : "No, en físico")</span>
+                                    @if (esAdmin)
+                                    {
+                                        <button class="btn btn-sm @(a.Activa ? "btn-outline-secondary" : "btn-outline-success")">@(a.Activa ? "Desactivar" : "Activar")</button>
+                                    }
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (esAdmin)
+        {
+            <form method="post" asp-action="NuevaArea" class="tarjeta">
+                <h2 class="mb-3">Agregar área</h2>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-2"><label class="form-label">Sigla</label><input class="form-control" name="sigla" required /></div>
+                    <div class="col-md-8"><label class="form-label">Nombre</label><input class="form-control" name="nombre" required /></div>
+                    <div class="col-md-2"><button class="btn btn-primary w-100">Agregar</button></div>
+                </div>
+            </form>
+        }
+    </div>
+
+    <!-- ESPECIALISTAS -->
+    <div class="tab-pane fade" id="tab-esp">
+        <form method="post" asp-action="NuevoEspecialista" class="tarjeta">
+            <h2 class="mb-3">Agregar especialista de @User.AreaSigla()</h2>
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3"><label class="form-label">Nombre corto</label><input class="form-control" name="nombreCorto" required placeholder="Ej: LIBNY" /></div>
+                <div class="col-md-7"><label class="form-label">Nombre completo</label><input class="form-control" name="nombreCompleto" /></div>
+                <div class="col-md-2"><button class="btn btn-primary w-100">Agregar</button></div>
+            </div>
+        </form>
+        <div class="table-responsive tabla-caja">
+            <table class="table table-bordered">
+                <thead><tr><th>Nombre corto</th><th>Nombre completo</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var e in especialistas)
+                    {
+                        <tr>
+                            <td><b>@e.NombreCorto</b></td>
+                            <td>@e.NombreCompleto</td>
+                            <td><span class="estado @(e.Activo ? "estado-atendido" : "estado-archivado")">@(e.Activo ? "Activo" : "Inactivo")</span></td>
+                            <td>
+                                <form method="post" asp-action="CambiarEspecialista" asp-route-id="@e.Id">
+                                    <button class="btn btn-sm btn-outline-secondary">@(e.Activo ? "Desactivar" : "Activar")</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- USUARIOS -->
+    <div class="tab-pane fade" id="tab-usu">
+        <form method="post" asp-action="NuevoUsuario" class="tarjeta">
+            <h2 class="mb-3">Crear usuario</h2>
+            <div class="row g-2 align-items-end">
+                <div class="col-md-2"><label class="form-label">Usuario</label><input class="form-control" name="usuario" required /></div>
+                <div class="col-md-3"><label class="form-label">Nombre</label><input class="form-control" name="nombre" required /></div>
+                <div class="col-md-2">
+                    <label class="form-label">Rol</label>
+                    <select class="form-select" name="rol" id="rol">
+                        <option value="Secretaria">Secretaria</option>
+                        <option value="Especialista">Especialista</option>
+                        <option value="Director">Director</option>
+                        @if (esAdmin) { <option value="Administrador">Administrador</option> }
+                    </select>
+                </div>
+                @if (esAdmin)
+                {
+                    <div class="col-md-1"><label class="form-label">Área</label><select class="form-select" name="areaId" asp-items="ViewBag.AreasSelect"></select></div>
+                }
+                else
+                {
+                    <input type="hidden" name="areaId" value="@User.AreaId()" />
+                }
+                <div class="col-md-2" id="col-esp">
+                    <label class="form-label">Es el especialista</label>
+                    <select class="form-select" name="especialistaId" asp-items="ViewBag.EspecialistasSelect"><option value="">—</option></select>
+                </div>
+                <div class="col-md-2"><label class="form-label">Contraseña</label><input class="form-control" name="clave" required minlength="6" /></div>
+                <div class="col-12"><button class="btn btn-primary">Crear usuario</button></div>
+            </div>
+        </form>
+        <div class="table-responsive tabla-caja">
+            <table class="table table-bordered">
+                <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Área</th><th>Estado</th><th>Cambiar contraseña</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var u in usuarios)
+                    {
+                        <tr>
+                            <td><b>@u.NombreUsuario</b></td>
+                            <td>@u.NombreCompleto @(u.Especialista != null ? $"({u.Especialista.NombreCorto})" : "")</td>
+                            <td>@u.Rol</td>
+                            <td>@u.Area?.Sigla</td>
+                            <td><span class="estado @(u.Activo ? "estado-atendido" : "estado-archivado")">@(u.Activo ? "Activo" : "Inactivo")</span></td>
+                            <td>
+                                <form method="post" asp-action="CambiarClave" asp-route-id="@u.Id" class="d-flex gap-1">
+                                    <input class="form-control form-control-sm" name="clave" placeholder="Nueva" minlength="6" required style="max-width:140px" />
+                                    <button class="btn btn-sm btn-outline-primary">Cambiar</button>
+                                </form>
+                            </td>
+                            <td>
+                                <form method="post" asp-action="CambiarUsuario" asp-route-id="@u.Id">
+                                    <button class="btn btn-sm btn-outline-secondary">@(u.Activo ? "Desactivar" : "Activar")</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Abre la pestaña donde se hizo el último cambio.
+        const tab = sessionStorage.getItem('tabAdmin');
+        if (tab) bootstrap.Tab.getOrCreateInstance(document.querySelector(`[data-bs-target="${tab}"]`)).show();
+        document.querySelectorAll('[data-bs-toggle=tab]').forEach(b => b.addEventListener('shown.bs.tab', e => sessionStorage.setItem('tabAdmin', e.target.dataset.bsTarget)));
+        const rol = document.getElementById('rol'), colEsp = document.getElementById('col-esp');
+        const ver = () => colEsp.style.display = rol.value === 'Especialista' ? '' : 'none';
+        rol.addEventListener('change', ver); ver();
+    </script>
+}

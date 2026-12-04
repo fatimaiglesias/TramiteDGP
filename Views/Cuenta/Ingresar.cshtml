@@ -1,0 +1,39 @@
+@model string?
+@{ ViewData["Title"] = "Ingresar"; }
+
+<section class="login-lado">
+    <div class="d-flex align-items-center gap-3">
+        <img src="~/img/logo-grel.jpg" alt="" width="54" height="54" style="border-radius:50%" />
+        <span style="font-weight:700;line-height:1.2">Gerencia Regional de Educación<br /><span style="color:#b9c3da;font-weight:400;font-size:.9rem">Gobierno Regional de Loreto</span></span>
+    </div>
+    <div>
+        <div class="franja-colores"></div>
+        <h1>Trámite Documentario</h1>
+        <p>Registro de documentos recibidos y remitidos, seguimiento de expedientes y control de plazos de la Dirección de Gestión Pedagógica.</p>
+    </div>
+    <div class="login-pie">Iquitos · Loreto · Perú</div>
+</section>
+
+<section class="login-form">
+    <div class="caja-login">
+        <img src="~/img/logo-grel.jpg" alt="Gerencia Regional de Educación de Loreto" />
+        <h2>Ingresar al sistema</h2>
+        <p class="ayuda mb-4">Use el usuario y la contraseña que le dio el administrador.</p>
+        @if (ViewBag.Error != null)
+        {
+            <div class="aviso aviso-error"><icono n="alert" /> <span>@ViewBag.Error</span></div>
+        }
+        <form method="post">
+            <input type="hidden" name="returnUrl" value="@Model" />
+            <div class="mb-3">
+                <label class="form-label" for="usuario">Usuario</label>
+                <input class="form-control form-control-lg" id="usuario" name="usuario" autofocus autocomplete="username" required />
+            </div>
+            <div class="mb-4">
+                <label class="form-label" for="clave">Contraseña</label>
+                <input class="form-control form-control-lg" id="clave" name="clave" type="password" autocomplete="current-password" required />
+            </div>
+            <button class="btn btn-primary btn-lg w-100">Ingresar <icono n="arrow-right" /></button>
+        </form>
+    </div>
+</section>

@@ -1,0 +1,33 @@
+@model DocumentoSalida
+@{ ViewData["Title"] = "Número asignado"; }
+
+<div class="tarjeta text-center" style="max-width:900px;margin:auto">
+    <div class="icono-exito"><icono n="check" /></div>
+    @if (Model.TipoDocumento?.FirmaGerencia == true)
+    {
+        <h1>Registrado para firma de Gerencia</h1>
+        <p class="ayuda">Número de control de la DGP (no va en el documento):</p>
+    }
+    else
+    {
+        <h1>Número asignado</h1>
+        <p class="ayuda">Anote este número en su documento:</p>
+    }
+    <div class="numero-asignado my-3">@Model.CodigoCompleto((string?)ViewBag.Sigla)</div>
+    <p class="fs-5 mb-1"><b>Fecha:</b> @Model.Fecha.ToString("dd/MM/yyyy") &nbsp; · &nbsp; <b>Para:</b> @Model.Destinatario</p>
+    <p class="fs-5"><b>Asunto:</b> @Model.Asunto</p>
+    @if (Model.TipoDocumento?.FirmaGerencia == true)
+    {
+        <div class="alert alert-info">Este documento va a la firma de la Gerencia. Cuando la Gerencia lo numere, entre a <b>Documentos remitidos</b>, abra su ficha y anote la recepción y su numeración.</div>
+    }
+    @if (Model.DocumentoEntrada != null)
+    {
+        <p>Responde al documento recibido <a asp-controller="Entradas" asp-action="Detalle" asp-route-id="@Model.DocumentoEntradaId">N° @Model.DocumentoEntrada.Numero</a>.</p>
+    }
+    <div class="d-flex gap-2 justify-content-center flex-wrap mt-4 no-imprimir">
+        <button class="btn btn-outline-secondary btn-lg" onclick="window.print()"><icono n="printer" /> Imprimir</button>
+        <a class="btn btn-outline-primary btn-lg" asp-action="Detalle" asp-route-id="@Model.Id"><icono n="file" /> Ver ficha e historial</a>
+        <a class="btn btn-primary btn-lg" asp-action="Crear" asp-route-tipoDocumentoId="@Model.TipoDocumentoId"><icono n="hash" /> Registrar otro remitido</a>
+        <a class="btn btn-outline-primary btn-lg" asp-controller="Home" asp-action="Index"><icono n="home" /> Ir al inicio</a>
+    </div>
+</div>

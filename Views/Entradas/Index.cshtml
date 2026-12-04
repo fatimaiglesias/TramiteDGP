@@ -1,0 +1,113 @@
+@model List<DocumentoEntrada>
+@{
+    ViewData["Title"] = "Documentos recibidos";
+    var q = Context.Request.Query;
+    int pagina = ViewBag.Pagina, paginas = ViewBag.Paginas;
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="mb-0">Documentos recibidos</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-success" href="@Url.Action("Entradas", "Exportar")@Context.Request.QueryString"><icono n="download" /> Descargar Excel</a>
+        @if (User.PuedeGestionar())
+        {
+            <a class="btn btn-primary" asp-action="Crear"><icono n="plus" /> Registrar documento</a>
+        }
+    </div>
+</div>
+
+<form method="get" class="tarjeta">
+    <div class="row g-2 align-items-end">
+        <div class="col-lg-4">
+            <label class="form-label">Buscar</label>
+            <input class="form-control" name="buscar" value="@q["buscar"]" placeholder="Remitente, asunto, N° de expediente…" />
+        </div>
+        <div class="col-lg-2 col-6">
+            <label class="form-label">Tipo</label>
+            <select class="form-select" name="tipo">
+                <option value="">Todos</option>
+                @foreach (var t in Enum.GetValues<TipoRegistro>())
+                {
+                    <option value="@t" selected="@(q["tipo"] == t.ToString())">@t.Nombre()</option>
+                }
+            </select>
+        </div>
+        <div class="col-lg-2 col-6">
+            <label class="form-label">Estado</label>
+            <select class="form-select" name="estado">
+                <option value="">Todos</option>
+                @foreach (var e in Enum.GetValues<EstadoTramite>())
+                {
+                    <option value="@e" selected="@(q["estado"] == e.ToString())">@e.Nombre()</option>
+                }
+            </select>
+        </div>
+        @if (!User.IsInRole("Especialista"))
+        {
+            <div class="col-lg-2 col-6">
+                <label class="form-label">Especialista</label>
+                <select class="form-select" name="especialistaId" asp-items="ViewBag.Especialistas">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+        }
+        <div class="col-lg-2 col-6">
+            <button class="btn btn-primary w-100"><icono n="search" /> Buscar</button>
+        </div>
+        <div class="col-lg-2 col-6">
+            <label class="form-label">Desde</label>
+            <input class="form-control" type="date" name="desde" value="@q["desde"]" />
+        </div>
+        <div class="col-lg-2 col-6">
+            <label class="form-label">Hasta</label>
+            <input class="form-control" type="date" name="hasta" value="@q["hasta"]" />
+        </div>
+        <div class="col-lg-2 col-6">
+            <a class="btn btn-link w-100" asp-action="Index">Limpiar</a>
+        </div>
+    </div>
+</form>
+
+<p class="ayuda">@ViewBag.Total documento(s) encontrados. Haga clic en una fila para ver el detalle.</p>
+
+<div class="table-responsive tabla-caja">
+    <table class="table table-bordered">
+        <thead>
+            <tr><th>N°</th><th>Fecha</th><th>Tipo</th><th>Documento / Expediente</th><th>Remitente</th><th>Asunto</th><th>Especialista</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var d in Model)
+            {
+                <tr class="fila-click" onclick="location.href='@Url.Action("Detalle", new { id = d.Id })'">
+                    <td><b>@d.Numero</b></td>
+                    <td>@d.FechaIngreso.ToString("dd/MM/yyyy")</td>
+                    <td>@d.TipoRegistro.Nombre()</td>
+                    <td>@d.Documento<div class="ayuda">@d.NumExpediente @d.NumRegistroOtraOficina</div></td>
+                    <td>@d.Remitente</td>
+                    <td class="asunto">@d.Asunto</td>
+                    <td>@d.Especialista?.NombreCorto</td>
+                    <td><partial name="_Estado" model="d" /></td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="8" class="vacio">No hay documentos con esos datos.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (paginas > 1)
+{
+    <nav class="paginacion">
+        @if (pagina > 1)
+        {
+            <a class="btn btn-outline-primary" href="@Url.Action("Index", new { buscar = q["buscar"].ToString(), tipo = q["tipo"].ToString(), estado = q["estado"].ToString(), especialistaId = q["especialistaId"].ToString(), desde = q["desde"].ToString(), hasta = q["hasta"].ToString(), pagina = pagina - 1 })"><icono n="arrow-left" /> Anterior</a>
+        }
+        <span>Página @pagina de @paginas</span>
+        @if (pagina < paginas)
+        {
+            <a class="btn btn-outline-primary" href="@Url.Action("Index", new { buscar = q["buscar"].ToString(), tipo = q["tipo"].ToString(), estado = q["estado"].ToString(), especialistaId = q["especialistaId"].ToString(), desde = q["desde"].ToString(), hasta = q["hasta"].ToString(), pagina = pagina + 1 })">Siguiente <icono n="arrow-right" /></a>
+        }
+    </nav>
+}

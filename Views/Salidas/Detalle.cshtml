@@ -1,0 +1,93 @@
+@model DocumentoSalida
+@{
+    var sigla = (string?)ViewBag.Sigla;
+    var gerencia = Model.TipoDocumento?.FirmaGerencia == true;
+    ViewData["Title"] = Model.CodigoCompleto(sigla);
+}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <div>
+        <p class="ayuda mb-1">Documento remitido · @Model.TipoDocumento?.Nombre</p>
+        <h1 class="mb-2">@Model.CodigoCompleto(sigla)</h1>
+        @if (gerencia)
+        {
+            if (!string.IsNullOrWhiteSpace(Model.NumeracionGerencia))
+            {
+                <span class="estado estado-atendido">Numerado por Gerencia</span>
+            }
+            else if (Model.FechaRecepcionGerencia.HasValue)
+            {
+                <span class="estado estado-asignado">Recibido por Gerencia, falta numeración</span>
+            }
+            else
+            {
+                <span class="estado estado-observado">Falta entregar a Gerencia</span>
+            }
+        }
+    </div>
+    <div class="d-flex gap-2 no-imprimir">
+        <a class="btn btn-outline-secondary" asp-action="Index" asp-route-anio="@Model.Anio"><icono n="arrow-left" /> Volver a la lista</a>
+        <button class="btn btn-outline-secondary" onclick="window.print()"><icono n="printer" /> Imprimir</button>
+        @if (User.PuedeGestionar())
+        {
+            <a class="btn btn-primary" asp-action="Editar" asp-route-id="@Model.Id"><icono n="edit" /> @(gerencia ? "Anotar Gerencia / corregir" : "Corregir datos")</a>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="tarjeta">
+            <h2 class="mb-3">Datos del documento</h2>
+            <dl class="row dato mb-0">
+                <div class="col-sm-4"><dt>Fecha</dt><dd>@Model.Fecha.ToString("dd/MM/yyyy")</dd></div>
+                <div class="col-sm-8"><dt>Especialista que lo elaboró</dt><dd>@(Model.Especialista?.NombreCorto ?? "—")</dd></div>
+                <div class="col-sm-12"><dt>Destinatario</dt><dd>@Model.Destinatario</dd></div>
+                <div class="col-sm-12"><dt>Asunto</dt><dd>@Model.Asunto</dd></div>
+                <div class="col-sm-6"><dt>Referencia</dt><dd>@(Model.Referencia ?? "—")</dd></div>
+                <div class="col-sm-6"><dt>Observación</dt><dd>@(Model.Observacion ?? "—")</dd></div>
+            </dl>
+        </div>
+
+        @if (gerencia)
+        {
+            <div class="tarjeta tarjeta-info">
+                <h2 class="mb-3">Control de Gerencia</h2>
+                <dl class="row dato mb-0">
+                    <div class="col-sm-4"><dt>N° de control DGP</dt><dd>@Model.Numero</dd></div>
+                    <div class="col-sm-4"><dt>Recibido por Gerencia</dt><dd>@(Model.FechaRecepcionGerencia?.ToString("dd/MM/yyyy") ?? "Todavía no")</dd></div>
+                    <div class="col-sm-12"><dt>Número oficial puesto por Gerencia</dt><dd><b>@(Model.NumeracionGerencia ?? "Todavía no")</b></dd></div>
+                </dl>
+            </div>
+        }
+
+        @if (Model.DocumentoEntrada != null)
+        {
+            <div class="tarjeta">
+                <h2 class="mb-2">Responde al documento recibido</h2>
+                <p class="mb-2"><b>N° @Model.DocumentoEntrada.Numero</b> — @Model.DocumentoEntrada.Remitente</p>
+                <p class="mb-3">@Model.DocumentoEntrada.Asunto</p>
+                <a class="btn btn-outline-primary" asp-controller="Entradas" asp-action="Detalle" asp-route-id="@Model.DocumentoEntradaId">Ver documento recibido y su historial</a>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <div class="tarjeta">
+            <h2 class="mb-3"><icono n="history" /> Historial</h2>
+            <ul class="linea-tiempo">
+                @foreach (var m in Model.Movimientos.OrderBy(m => m.Fecha).ThenBy(m => m.Id))
+                {
+                    <li>
+                        <div><b>@m.Accion</b></div>
+                        @if (!string.IsNullOrEmpty(m.Detalle))
+                        {
+                            <div>@m.Detalle</div>
+                        }
+                        <div class="cuando">@m.Fecha.ToString("dd/MM/yyyy HH:mm") · @(m.Usuario?.NombreCompleto ?? "—")</div>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

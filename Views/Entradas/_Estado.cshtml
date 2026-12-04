@@ -1,0 +1,9 @@
+@model DocumentoEntrada
+@{
+    var atrasado = (Model.Estado is EstadoTramite.Registrado or EstadoTramite.Asignado or EstadoTramite.Observado) && Model.DiasEsperando > 7;
+}
+<span class="estado @Textos.ColorEstado(Model.Estado)">@Model.Estado.Nombre()@(Model.EnvioFisico ? " (en físico)" : "")</span>
+@if (atrasado)
+{
+    <span class="estado estado-atrasado ms-1">@Model.DiasEsperando días</span>
+}

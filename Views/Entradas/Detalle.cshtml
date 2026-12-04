@@ -1,0 +1,183 @@
+@model DocumentoEntrada
+@{
+    ViewData["Title"] = $"Documento N° {Model.Numero}";
+    var areaId = User.AreaId();
+    var estaAqui = Model.AreaActualId == areaId;
+    var pendiente = Model.Estado is EstadoTramite.Registrado or EstadoTramite.Asignado or EstadoTramite.Observado;
+    var puede = User.PuedeGestionar();
+    var porRecibir = Model.Estado == EstadoTramite.Derivado &&
+        ((estaAqui && Model.AreaRegistroId != areaId) || (Model.EnvioFisico && Model.AreaRegistroId == areaId));
+}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <div>
+        <h1 class="mb-1">Documento recibido N° @Model.Numero <small class="ayuda">(@Model.TipoRegistro.Nombre() @Model.Anio)</small></h1>
+        <partial name="_Estado" model="Model" />
+        @if (Model.Estado == EstadoTramite.Derivado)
+        {
+            <span class="ms-2">Ahora está en: <b>@Model.AreaActual?.Sigla</b></span>
+        }
+    </div>
+    <div class="d-flex gap-2 no-imprimir">
+        <a class="btn btn-outline-secondary" href="javascript:history.back()"><icono n="arrow-left" /> Volver</a>
+        <button class="btn btn-outline-secondary" onclick="window.print()"><icono n="printer" /> Imprimir</button>
+        @if (puede && Model.AreaRegistroId == areaId)
+        {
+            <a class="btn btn-outline-primary" asp-action="Editar" asp-route-id="@Model.Id"><icono n="edit" /> Corregir datos</a>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="tarjeta">
+            <h2 class="mb-3">Datos del documento</h2>
+            <dl class="row dato mb-0">
+                <div class="col-sm-4"><dt>Fecha de ingreso</dt><dd>@Model.FechaIngreso.ToString("dd/MM/yyyy")</dd></div>
+                <div class="col-sm-4"><dt>N° de expediente</dt><dd>@(Model.NumExpediente ?? "—")</dd></div>
+                <div class="col-sm-4"><dt>N° de registro</dt><dd>@(Model.NumRegistroOtraOficina ?? "—")</dd></div>
+                @if (Model.TipoRegistro == TipoRegistro.Resolucion)
+                {
+                    <div class="col-sm-12"><dt>Concepto</dt><dd>@Model.Concepto</dd></div>
+                }
+                else
+                {
+                    <div class="col-sm-12"><dt>Documento recibido</dt><dd>@(Model.Documento ?? "—")</dd></div>
+                }
+                <div class="col-sm-12"><dt>Remitente</dt><dd>@Model.Remitente</dd></div>
+                <div class="col-sm-12"><dt>Asunto</dt><dd>@Model.Asunto</dd></div>
+                <div class="col-sm-4"><dt>Especialista</dt><dd>@(Model.Especialista?.NombreCorto ?? "Sin asignar")</dd></div>
+                <div class="col-sm-4"><dt>Entregado el</dt><dd>@(Model.FechaAsignacion?.ToString("dd/MM/yyyy") ?? "—")</dd></div>
+                <div class="col-sm-4"><dt>Folios</dt><dd>@(Model.Folios?.ToString() ?? "—")</dd></div>
+                @if (!string.IsNullOrEmpty(Model.Observacion) && Model.Estado == EstadoTramite.Observado)
+                {
+                    <div class="col-sm-12"><dt>Observación</dt><dd class="text-warning-emphasis">@Model.Observacion</dd></div>
+                }
+            </dl>
+        </div>
+
+        @if (Model.Respuestas.Count > 0)
+        {
+            <div class="tarjeta">
+                <h2 class="mb-3">Respondido con</h2>
+                <ul class="mb-0">
+                    @foreach (var r in Model.Respuestas)
+                    {
+                        <li><b>@r.Cita(r.Area?.Sigla)</b> — @r.Fecha.ToString("dd/MM/yyyy") — @r.Destinatario</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @if (puede && (estaAqui || porRecibir))
+        {
+            <div class="tarjeta no-imprimir">
+                <h2 class="mb-3">¿Qué desea hacer?</h2>
+
+                @if (porRecibir)
+                {
+                    <form method="post" asp-action="Recibir" asp-route-id="@Model.Id" class="mb-3">
+                        <p>@(Model.EnvioFisico ? $"Este documento se envió en físico a {Model.AreaActual?.Sigla}. Cuando regrese, regístrelo aquí:" : "Este documento llegó desde otra área.")</p>
+                        <input class="form-control mb-2" name="detalle" placeholder="Comentario (opcional)" />
+                        <button class="btn btn-success btn-lg"><icono n="inbox" /> @(Model.EnvioFisico ? "Recibir de vuelta" : "Recibir documento")</button>
+                    </form>
+                }
+                else if (pendiente)
+                {
+                    <div class="acciones mb-3">
+                        <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#fAsignar"><icono n="user-check" /> @(Model.EspecialistaId.HasValue ? "Cambiar especialista" : "Entregar a especialista")</button>
+                        <a class="btn btn-success" asp-controller="Salidas" asp-action="Crear" asp-route-entradaId="@Model.Id"><icono n="reply" /> Responder con documento remitido</a>
+                        <button class="btn btn-outline-success" data-bs-toggle="collapse" data-bs-target="#fAtender"><icono n="check" /> Atendido sin documento</button>
+                        @if (Model.Estado == EstadoTramite.Observado)
+                        {
+                            <button class="btn btn-warning" data-bs-toggle="collapse" data-bs-target="#fSubsanar"><icono n="tool" /> Levantar observación</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-outline-warning" data-bs-toggle="collapse" data-bs-target="#fObservar"><icono n="alert" /> Observar</button>
+                        }
+                        <button class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#fDerivar"><icono n="arrow-right" /> Enviar a otra área</button>
+                        <button class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#fArchivar"><icono n="archive" /> Archivar</button>
+                    </div>
+
+                    <div id="acciones-paneles">
+                        <form method="post" asp-action="Asignar" asp-route-id="@Model.Id" id="fAsignar" class="collapse" data-bs-parent="#acciones-paneles">
+                            <div class="panel-accion">
+                                <label class="form-label">¿A qué especialista se lo entrega?</label>
+                                <select class="form-select mb-2" name="especialistaId" asp-items="ViewBag.Especialistas" required>
+                                    <option value="">— Elija —</option>
+                                </select>
+                                <button class="btn btn-primary">Confirmar entrega</button>
+                            </div>
+                        </form>
+                        <form method="post" asp-action="Atender" asp-route-id="@Model.Id" id="fAtender" class="collapse" data-bs-parent="#acciones-paneles">
+                            <div class="panel-accion">
+                                <label class="form-label">¿Cómo se atendió? <span class="ayuda">(opcional)</span></label>
+                                <input class="form-control mb-2" name="detalle" placeholder="Ej: Se tomó conocimiento / se publicó / se coordinó por teléfono" />
+                                <button class="btn btn-success">Marcar como atendido</button>
+                            </div>
+                        </form>
+                        <form method="post" asp-action="Observar" asp-route-id="@Model.Id" id="fObservar" class="collapse" data-bs-parent="#acciones-paneles">
+                            <div class="panel-accion">
+                                <label class="form-label">¿Qué falta o qué está mal?</label>
+                                <input class="form-control mb-2" name="motivo" required placeholder="Ej: Falta adjuntar el informe del director" />
+                                <button class="btn btn-warning">Marcar como observado</button>
+                            </div>
+                        </form>
+                        <form method="post" asp-action="Subsanar" asp-route-id="@Model.Id" id="fSubsanar" class="collapse" data-bs-parent="#acciones-paneles">
+                            <div class="panel-accion">
+                                <label class="form-label">¿Cómo se corrigió? <span class="ayuda">(opcional)</span></label>
+                                <input class="form-control mb-2" name="detalle" placeholder="Ej: El remitente envió el informe que faltaba" />
+                                <button class="btn btn-warning">Levantar observación</button>
+                            </div>
+                        </form>
+                        <form method="post" asp-action="Derivar" asp-route-id="@Model.Id" id="fDerivar" class="collapse" data-bs-parent="#acciones-paneles">
+                            <div class="panel-accion">
+                                <label class="form-label">¿A qué área lo envía?</label>
+                                <select class="form-select mb-2" name="areaId" asp-items="ViewBag.AreasDerivar" required>
+                                    <option value="">— Elija —</option>
+                                </select>
+                                <p class="ayuda">Las áreas marcadas "(en físico)" no usan el sistema: el documento se lleva en papel y usted controla cuándo regresa.</p>
+                                <input class="form-control mb-2" name="detalle" placeholder="Comentario (opcional)" />
+                                <button class="btn btn-primary">Enviar</button>
+                            </div>
+                        </form>
+                        <form method="post" asp-action="Archivar" asp-route-id="@Model.Id" id="fArchivar" class="collapse" data-bs-parent="#acciones-paneles">
+                            <div class="panel-accion">
+                                <label class="form-label">¿Por qué se archiva?</label>
+                                <input class="form-control mb-2" name="motivo" required placeholder="Ej: Solo para conocimiento / duplicado / improcedente" />
+                                <button class="btn btn-secondary">Archivar</button>
+                            </div>
+                        </form>
+                    </div>
+                }
+                else if (estaAqui && Model.Estado is EstadoTramite.Atendido or EstadoTramite.Archivado)
+                {
+                    <p>Este documento ya está cerrado.</p>
+                    <form method="post" asp-action="Reabrir" asp-route-id="@Model.Id">
+                        <button class="btn btn-outline-primary"><icono n="rotate" /> Reabrir</button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <div class="tarjeta">
+            <h2 class="mb-3"><icono n="history" /> Historial</h2>
+            <ul class="linea-tiempo">
+                @foreach (var m in Model.Movimientos.OrderBy(m => m.Fecha).ThenBy(m => m.Id))
+                {
+                    <li>
+                        <div><b>@m.Accion</b></div>
+                        @if (!string.IsNullOrEmpty(m.Detalle))
+                        {
+                            <div>@m.Detalle</div>
+                        }
+                        <div class="cuando">@m.Fecha.ToString("dd/MM/yyyy HH:mm") · @m.Usuario?.NombreCompleto</div>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

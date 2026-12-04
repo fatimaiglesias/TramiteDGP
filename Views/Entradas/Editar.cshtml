@@ -1,0 +1,14 @@
+@model DocumentoEntrada
+@{ ViewData["Title"] = "Corregir datos"; }
+
+<h1>Corregir datos del documento N° @Model.Numero</h1>
+
+<form method="post" class="tarjeta">
+    <partial name="_Formulario" model="Model" />
+    <div class="d-flex gap-2 mt-4">
+        <button class="btn btn-primary btn-lg"><icono n="save" /> Guardar cambios</button>
+        <a class="btn btn-link btn-lg" asp-action="Detalle" asp-route-id="@Model.Id">Cancelar</a>
+    </div>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
